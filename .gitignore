@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Node (only used by tools/selftest.js)
+node_modules/
+npm-debug.log*
+
+# Built package — regenerate with tools/build-package.sh.
+# Uncomment the next line if you prefer NOT to track the binary zip:
+# repository/*.zip
+
+docs/
