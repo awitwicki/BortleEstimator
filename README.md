@@ -1,7 +1,66 @@
-# BortleEstimator
+# AW's PixInsight Scripts
 
-A [PixInsight](https://pixinsight.com/) script that estimates **sky quality**
-from a single calibrated light frame and prints to the Console:
+A small, growing collection of [PixInsight](https://pixinsight.com/) feature
+scripts. They all install under one PixInsight menu category, **`AW's
+scripts`**:
+
+- **[BortleEstimator](#bortleestimator)** — estimates sky quality (SQM /
+  Bortle class) from a calibrated light frame.
+- **[GaiaStarMask](#gaiastarmask)** — renders a star mask from the local Gaia
+  DR3 catalogue, so a star-removal tool like StarNet removes real stars but
+  leaves galaxies untouched.
+
+Both scripts target the **V8 JavaScript runtime** introduced in **PixInsight
+1.9.4 "Lockhart"**.
+
+> **Requires PixInsight 1.9.4 or newer.** Every script here begins with
+> `#engine v8` and calls `CoreApplication.ensureMinimumVersion(1, 9, 4)`.
+> PixInsight 1.9.4 replaced the legacy SpiderMonkey (`sm`) engine with V8; on
+> recent builds (e.g. native Apple Silicon) the legacy engine is gone, so a
+> script with no `#engine` directive fails with *"The legacy 'sm' JavaScript
+> engine is not available in this PixInsight build."*
+
+---
+
+## Installation
+
+### Option A — Manual install (no signing required, works today)
+
+1. Clone or download this repository.
+2. In PixInsight: **Script → Feature Scripts… → Add**, and select the
+   `src/scripts` folder (the parent folder — this picks up every script in
+   the collection, current and future, in one go).
+3. Click **OK**. All scripts appear together under **Script → AW's scripts**.
+
+Or run a single script ad-hoc via **Script → Execute Script File…** and pick
+its `.js` file directly (e.g. `src/scripts/BortleEstimator/BortleEstimator.js`).
+Each script is a single self-contained file — no companion files required.
+
+### Option B — PixInsight update repository (BortleEstimator only, for now)
+
+1. In PixInsight: **Resources → Updates → Manage Repositories → Add**.
+2. Repository URL:
+   ```
+   https://raw.githubusercontent.com/awitwicki/BortleEstimator/main/repository/
+   ```
+   (PixInsight fetches `…/repository/updates.xri`.)
+3. **Resources → Updates → Check for Updates**, then install and restart.
+
+> **Signing caveat.** PixInsight only *installs* update packages whose
+> `updates.xri` is cryptographically **signed** with an RSA key whose
+> certificate is registered with the PixInsight/PTeam. This repository ships a
+> ready-to-fill `repository/updates.xri` template and a build script, but
+> producing the signature requires a developer certificate **you** must obtain
+> from the PixInsight team. Until then, use **Option A** — it needs no signing.
+> `tools/build-package.sh` currently packages BortleEstimator only —
+> GaiaStarMask isn't in the distributable zip/`updates.xri` yet.
+
+---
+
+## BortleEstimator
+
+A script that estimates **sky quality** from a single calibrated light frame
+and prints to the Console:
 
 - **Sky magnitude** — sky-background surface brightness in `mag/arcsec²` (the
   "SQM" / Sky Quality Meter value)
@@ -11,16 +70,7 @@ from a single calibrated light frame and prints to the Console:
 - An **image limiting magnitude** cross-check (robust faint-percentile of
   detected stars)
 
-It is a port and re-purpose of the older `FindDimmestStar.js`, rewritten for the
-**V8 JavaScript runtime** introduced in **PixInsight 1.9.4 "Lockhart"** and
-packaged as a PixInsight **update repository**.
-
-> **Requires PixInsight 1.9.4 or newer.** The script begins with `#engine v8`
-> and calls `CoreApplication.ensureMinimumVersion(1, 9, 4)`. PixInsight 1.9.4
-> replaced the legacy SpiderMonkey (`sm`) engine with V8; on recent builds
-> (e.g. native Apple Silicon) the legacy engine is gone, so a script with no
-> `#engine` directive fails with *"The legacy 'sm' JavaScript engine is not
-> available in this PixInsight build."* This script targets V8 directly.
+It is a port and re-purpose of the older `FindDimmestStar.js`.
 
 Example run (a plate-solved city-sky OSC stack — this reading was validated
 against a known **Bortle 8** site):
@@ -50,9 +100,7 @@ Zero-point      : 10.70   (source: Gaia DR3 (1353 anchors, scatter 0.16 mag))
 >>> Bortle level  : 8 (City sky)
 ```
 
----
-
-## Why "faintest star" ≠ sky quality
+### Why "faintest star" ≠ sky quality
 
 The original script reported the **faintest detected star** — that is your
 *telescope's* limiting magnitude, which depends on aperture, exposure, tracking
@@ -63,7 +111,7 @@ surface brightness. They are different physical quantities.
 BortleEstimator therefore computes the SQM from the sky background and reports
 the faintest star only as a labelled cross-check (never converted to Bortle).
 
-## How it works
+### How it works
 
 1. **WCS / pixel scale** — reads the plate solution from the **native
    astrometric solution stored in view properties** (`PCL:AstrometricSolution:*`,
@@ -83,7 +131,7 @@ the faintest star only as a labelled cross-check (never converted to Bortle).
 5. **Bortle class** — looked up from the SQM (table below).
 6. **NELM** — from the SQM via the Unihedron relation.
 
-### Absolute SQM requires calibration — there is no way around it
+#### Absolute SQM requires calibration — there is no way around it
 
 Surface brightness in mag/arcsec² **cannot be recovered from pixel values
 alone**: the flux→magnitude zero-point depends on your aperture, QE, exposure,
@@ -95,7 +143,7 @@ calibrate (no WCS, no Gaia, or too few anchors matched), it prints
 class**. (Set `USE_MANUAL_ZP = true` to force a rough uncalibrated estimate from
 `MANUAL_ZP`, clearly flagged `(approx)`.)
 
-## Requirements for a good result
+### Requirements for a good result
 
 | Input | Needed for | How to get it |
 | --- | --- | --- |
@@ -108,48 +156,17 @@ DBE/ABE/GraXpert or pedestal-altering normalization makes `mag/arcsec²`
 meaningless. Heavily nebula-filled frames bias the background bright (use the
 central-crop / clipping options below, or a frame with real sky).
 
-### Quick start
+#### Quick start
 
 1. Open a **linear, calibrated** light or integration (no DBE/ABE).
 2. **Plate-solve** it: `Script → Image Analysis → ImageSolver`.
 3. Make sure the **Gaia DR3** database is installed (`Process → Gaia`, or the
    one you already use for SPCC).
-4. Run BortleEstimator. It auto-calibrates against Gaia and prints the SQM +
-   Bortle. If it prints `CALIBRATION REQUIRED`, the reason tells you which of
-   the above is missing.
+4. Run BortleEstimator (`Script → AW's scripts → BortleEstimator`). It
+   auto-calibrates against Gaia and prints the SQM + Bortle. If it prints
+   `CALIBRATION REQUIRED`, the reason tells you which of the above is missing.
 
-## Installation
-
-### Option A — Manual install (no signing required, works today)
-
-1. Clone or download this repository.
-2. In PixInsight: **Script → Feature Scripts… → Add**, and select the folder
-   `src/scripts/BortleEstimator`.
-3. Click **OK**. The script appears under **Script → Image Analysis →
-   BortleEstimator**.
-
-Or just run it ad-hoc via **Script → Execute Script File…** and pick
-`src/scripts/BortleEstimator/BortleEstimator.js`. It is a single self-contained
-file — no companion files or `#include`s required.
-
-### Option B — PixInsight update repository
-
-1. In PixInsight: **Resources → Updates → Manage Repositories → Add**.
-2. Repository URL:
-   ```
-   https://raw.githubusercontent.com/awitwicki/BortleEstimator/main/repository/
-   ```
-   (PixInsight fetches `…/repository/updates.xri`.)
-3. **Resources → Updates → Check for Updates**, then install and restart.
-
-> **Signing caveat.** PixInsight only *installs* update packages whose
-> `updates.xri` is cryptographically **signed** with an RSA key whose
-> certificate is registered with the PixInsight/PTeam. This repository ships a
-> ready-to-fill `repository/updates.xri` template and a build script, but
-> producing the signature requires a developer certificate **you** must obtain
-> from the PixInsight team. Until then, use **Option A** — it needs no signing.
-
-## Configuration
+### Configuration
 
 All tunables are documented `const`s at the top of
 [`BortleEstimator.js`](src/scripts/BortleEstimator/BortleEstimator.js):
@@ -170,7 +187,7 @@ All tunables are documented `const`s at the top of
 | `USE_MANUAL_ZP`, `MANUAL_ZP` | force an uncalibrated approximate estimate |
 | `FOCALLEN_MM`, `PIXSIZE_UM`, `BINNING` | pixel-scale display overrides when no WCS |
 
-## SQM → Bortle table
+### SQM → Bortle table
 
 Approximate zenith correlation used by the script. The Bortle class is taken
 **directly from the SQM**, not from NELM.
@@ -193,27 +210,119 @@ Approximate zenith correlation used by the script. The Bortle class is taken
 > the Bortle scale, so don't be alarmed if (e.g.) a Bortle-1 sky reports
 > NELM ≈ 6.6 here. The headline Bortle class comes from the SQM, not the NELM.
 
+---
+
+## GaiaStarMask
+
+A script that renders a **star mask** from the local Gaia DR3 catalogue for a
+plate-solved image. Mask membership is decided by the **Gaia catalogue
+alone** — a star enters the mask because it's a real catalogued star, never
+because something merely *looked* star-like in the frame. That means:
+
+- Every Gaia star in the field is painted into the mask, sized from a real
+  measured PSF radius when it can be matched to an in-frame detection, or
+  from a per-frame magnitude↔radius fit when it can't (buried in nebulosity,
+  blended).
+- Anything detected in the frame that has **no Gaia counterpart** — galaxies,
+  other non-stellar objects — is **never** masked.
+
+Run a star-removal tool like **StarNet** through this mask (or duplicate the
+frame, run StarNet on the copy, and blend original+starless through the mask
+with PixelMath) and it removes real stars while galaxies stay untouched.
+
+### In action
+
+Mask preview: a wide OSC starfield with the generated mask enabled. The red
+overlay is PixInsight's standard mask-protection indicator — individual Gaia
+stars still show through clearly, while the spiral galaxy near the frame
+center (and the fainter smudges around it) are excluded from the mask
+entirely, since none of them are in the Gaia catalogue:
+
+![GaiaStarMask preview — red mask overlay over a starfield, with a spiral galaxy and surrounding smudges left unmasked](docs/images/2026-07-27%2022.07.14.jpg)
+
+Before/after: the same field, original on the left and after running a
+star-removal pass through the mask on the right. The small background
+galaxies are unaffected either way:
+
+![Before/after comparison — small galaxies survive star removal on both sides](docs/images/2026-07-27%2022.07.51.jpg)
+
+Close-up crop of the comparison above — the faint galaxies keep their extended,
+non-stellar shape instead of being erased or flattened into star-like points:
+
+![Close-up crop showing galaxies retaining their shape after star removal](docs/images/2026-07-27%2022.08.04.jpg)
+
+### How it works
+
+1. **Target view & WCS** — same native-astrometric-solution / FITS-keyword
+   resolution as BortleEstimator; requires a plate-solved image.
+2. **Gaia query** — the field center and radius are computed from the image
+   corners; unlike BortleEstimator, bright stars are **not** excluded (they
+   still need to be masked).
+3. **Star detection** — the native `StarDetector` finds in-frame stars, used
+   **only** to measure real sizes for matched Gaia sources — detections with
+   no Gaia counterpart never influence the mask.
+4. **Matching** — each Gaia source is projected to pixel coordinates and
+   matched to the nearest detection within a small tolerance.
+5. **Radius measurement** — for matched stars, a radial profile is walked
+   outward from the centroid in 8 directions until the signal drops to the
+   local sky background; unmatched Gaia stars fall back to a per-frame,
+   robust magnitude↔radius fit (or a built-in default if too few pairs are
+   available).
+6. **Rendering** — a white disk is painted for every Gaia source (radius ×
+   a safety scale factor), then the whole mask gets one Gaussian blur pass
+   for a soft edge.
+
+### Usage
+
+1. Open a **plate-solved** image (`Script → Image Analysis → ImageSolver`).
+2. Make sure the local **Gaia DR3** database is installed.
+3. Run `Script → AW's scripts → GaiaStarMask` and adjust the dialog if needed:
+
+   | Parameter | Default | Meaning |
+   | --- | --- | --- |
+   | Target image | active view | image to build the mask for |
+   | Faint limit (G mag) | `21.0` | Gaia query depth |
+   | Radius scale | `1.2` | safety multiplier on every star's radius |
+   | Min radius (px) | `2` | floor so the faintest stars still get a spot |
+   | Smoothness (px) | `2` | Gaussian blur sigma for soft mask edges |
+   | Apply as mask to target | off | attach the mask to the target window immediately |
+
+4. Click **Run**. A new window `<image>_gaia_mask` appears with the mask;
+   the Console reports Gaia source count, matched stars, the fitted
+   magnitude↔radius relation, painted-star count and radius range.
+5. Run your star-removal tool through the mask (or blend a starless copy with
+   PixelMath as described above).
+
+---
+
 ## Repository layout
 
 ```
 src/scripts/BortleEstimator/
-  BortleEstimator.js     the single, self-contained feature script (#engine v8)
+  BortleEstimator.js      the single, self-contained feature script (#engine v8)
+src/scripts/GaiaStarMask/
+  GaiaStarMask.js          renders a star mask from the local Gaia DR3 catalogue (#engine v8)
 repository/
-  updates.xri            update-repository manifest (template — must be signed)
-  BortleEstimator-1.0.0.zip   built package (regenerate with the tool below)
+  updates.xri              update-repository manifest (template — must be signed)
+  BortleEstimator-1.0.0.zip    built package (regenerate with the tool below)
+docs/images/
+  *.jpg                     screenshots used in this README
 tools/
-  build-package.sh       zips src/ into the package; prints sha1 + size for updates.xri
-  selftest.js            Node verification of the math (no PixInsight needed)
+  build-package.sh         zips src/ into the package; prints sha1 + size for updates.xri (BortleEstimator only for now)
+  selftest.js              Node verification of the math (no PixInsight needed)
 ```
 
 ## Development
 
 The pure SQM/Bortle/NELM math lives in a clearly delimited
 `BEGIN/END portable sky-quality math` block inside
-[`BortleEstimator.js`](src/scripts/BortleEstimator/BortleEstimator.js). The test
-harness **extracts that exact block** from the shipped file and verifies it under
-Node.js — so the tested math is the math that runs in PixInsight, with no second
-copy to drift:
+[`BortleEstimator.js`](src/scripts/BortleEstimator/BortleEstimator.js), and the
+pure mask math lives in an equivalent `BEGIN/END portable mask math` block
+inside
+[`GaiaStarMask.js`](src/scripts/GaiaStarMask/GaiaStarMask.js). The test
+harness **extracts those exact blocks** from both shipped files and verifies
+them under Node.js — so the tested math is the math that runs in PixInsight,
+with no second copy to drift:
 
 ```bash
 node tools/selftest.js
@@ -225,12 +334,16 @@ Rebuild the update package and print the sha1/size to paste into `updates.xri`:
 tools/build-package.sh 1.0.0
 ```
 
+See [`CLAUDE.md`](CLAUDE.md) for PJSR/V8 authoring notes (engine directives,
+required `#include`s, GUI class patterns) if you're adding a new script.
+
 ## References
 
 - Sky Quality Meter (Unihedron) — SQM↔NELM conversion:
   <https://www.unihedron.com/projects/darksky/NELM2BCalc.html>
 - John E. Bortle, *Introducing the Bortle Dark-Sky Scale*, Sky & Telescope (2001).
 - PixInsight PJSR / StarDetector reference: <https://pixinsight.com/developer/>
+- Gaia DR3 — <https://www.cosmos.esa.int/web/gaia/dr3>
 
 ## License
 

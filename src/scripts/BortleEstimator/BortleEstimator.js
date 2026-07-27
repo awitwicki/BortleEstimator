@@ -37,7 +37,7 @@
 // Repo : https://github.com/awitwicki/BortleEstimator   (MIT)
 // ============================================================
 
-#feature-id    Image Analysis > BortleEstimator
+#feature-id    BortleEstimator : AW's scripts > BortleEstimator
 #feature-info  Estimates sky-background surface brightness (mag/arcsec^2) and \
 Bortle class from a plate-solved light frame, auto-calibrated against Gaia DR3. \
 Requires PixInsight 1.9.4+ (V8 engine).

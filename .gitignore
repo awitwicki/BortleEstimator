@@ -14,4 +14,6 @@ npm-debug.log*
 # Uncomment the next line if you prefer NOT to track the binary zip:
 # repository/*.zip
 
-docs/
+# Private working notes (design specs, implementation plans) — not for
+# public consumption. docs/images/ is NOT covered: those are README assets.
+docs/superpowers/
