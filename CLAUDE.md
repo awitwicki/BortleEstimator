@@ -16,7 +16,7 @@ src/scripts/BortleEstimator/   headless batch script (no GUI) — sky SQM/Bortle
 src/scripts/GaiaStarMask/      GUI script (Dialog) — Gaia-catalogue star mask generator
 tools/selftest.js              Node harness: extracts + tests each script's
                                 portable pure-math block (see below)
-tools/build-package.sh         zips a script dir into an installable update package
+tools/build-package.sh         zips src/scripts (the whole collection) into the installable update package
 ```
 
 Each script is a **single self-contained file** (no `#include` of *other

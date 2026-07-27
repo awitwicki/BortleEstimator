@@ -3,46 +3,49 @@
    ============================================================
    PixInsight update-repository manifest  (TEMPLATE)
    ============================================================
-   This file describes the BortleEstimator update package so PixInsight
-   can discover and install it from a repository URL.
+   This file describes the PI-Scripts update package (the whole script
+   collection) so PixInsight can discover and install it from a
+   repository URL.
 
    HOW USERS ADD THE REPOSITORY (in PixInsight):
      Resources > Updates > Manage Repositories > Add
      URL: https://raw.githubusercontent.com/awitwicki/PI-Scripts/main/repository/
      (PixInsight then fetches  <URL>/updates.xri  — i.e. this file.)
 
-   BEFORE THIS WORKS YOU MUST:
-     1. Build the package:        tools/build-package.sh 1.0.0
-     2. Paste the printed sha1    into the <package sha1="..."> attribute below.
-     3. SIGN this manifest with your PixInsight developer certificate.
-        PixInsight only INSTALLS packages whose updates.xri carries a valid
-        <signature> from a certificate registered with the PixInsight/PTeam.
-        Without that certificate the package can still be installed MANUALLY
-        via Script > Feature Scripts (see README) — no signing required.
+   AFTER CHANGING ANY SCRIPT:
+     1. Rebuild the package:      tools/build-package.sh <version>
+     2. Paste the printed sha1    into the <package sha1="..."> attribute
+        below, and bump fileName/releaseDate so PixInsight sees an update.
 
-   The <signature> block below is a PLACEHOLDER and is NOT valid; replace it
-   with the output of PixInsight's repository-signing tool.
+   The <signature> block below is a PLACEHOLDER. PixInsight's docs say an
+   update repository should be signed with a registered developer
+   certificate, but in practice current builds install this script package
+   with the placeholder just fine. If a future build starts enforcing the
+   signature, install manually via Script > Feature Scripts (see README).
    ============================================================
 -->
 <xri version="1.0">
    <description>
-      <p>BortleEstimator — estimate sky-background surface brightness
-      (mag/arcsec^2) and Bortle class from a calibrated light frame.</p>
+      <p>AW's PixInsight scripts — BortleEstimator (sky-background surface
+      brightness and Bortle class from a calibrated light frame) and
+      GaiaStarMask (star mask rendered from the local Gaia DR3 catalogue).</p>
    </description>
 
    <platform os="all" arch="noarch" version="1.9.4:2.0.0">
-      <package fileName="BortleEstimator-1.0.0.zip"
-               sha1="c978b868d0b06c475d6c2d4a9de949a68e2e1ae6"
+      <package fileName="PI-Scripts-1.1.0.zip"
+               sha1="5f20331e691070d409e5f842c68d118256b143f3"
                type="script"
-               releaseDate="20260616"
+               releaseDate="20260727"
                installPrefix=""
                removeBeforeInstall="false">
-         <title>BortleEstimator 1.0.0</title>
+         <title>AW's PixInsight Scripts 1.1.0</title>
          <description>
-            <p>Installs the BortleEstimator feature script under
-            Script &gt; Image Analysis &gt; BortleEstimator. Reports sky
-            magnitude (mag/arcsec^2), Bortle class, estimated NELM and an
-            image limiting-magnitude cross-check to the Console.</p>
+            <p>Installs the whole collection under Script &gt; AW's scripts.
+            BortleEstimator reports sky magnitude (mag/arcsec^2), Bortle
+            class, estimated NELM and an image limiting-magnitude cross-check.
+            GaiaStarMask renders a star mask from the local Gaia DR3
+            catalogue, so star-removal tools remove real stars but leave
+            galaxies untouched.</p>
          </description>
       </package>
    </platform>

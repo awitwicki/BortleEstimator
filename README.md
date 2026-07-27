@@ -36,7 +36,7 @@ Or run a single script ad-hoc via **Script → Execute Script File…** and pick
 its `.js` file directly (e.g. `src/scripts/BortleEstimator/BortleEstimator.js`).
 Each script is a single self-contained file — no companion files required.
 
-### Option B — PixInsight update repository (BortleEstimator only, for now)
+### Option B — PixInsight update repository
 
 1. In PixInsight: **Resources → Updates → Manage Repositories → Add**.
 2. Repository URL:
@@ -46,14 +46,16 @@ Each script is a single self-contained file — no companion files required.
    (PixInsight fetches `…/repository/updates.xri`.)
 3. **Resources → Updates → Check for Updates**, then install and restart.
 
-> **Signing caveat.** PixInsight only *installs* update packages whose
-> `updates.xri` is cryptographically **signed** with an RSA key whose
-> certificate is registered with the PixInsight/PTeam. This repository ships a
-> ready-to-fill `repository/updates.xri` template and a build script, but
-> producing the signature requires a developer certificate **you** must obtain
-> from the PixInsight team. Until then, use **Option A** — it needs no signing.
-> `tools/build-package.sh` currently packages BortleEstimator only —
-> GaiaStarMask isn't in the distributable zip/`updates.xri` yet.
+The update package installs the **whole collection** (BortleEstimator +
+GaiaStarMask) in one go, and future releases arrive through the same
+Check-for-Updates flow.
+
+> **Signing note.** PixInsight's documentation says update repositories
+> should be **signed** with a developer certificate registered with the
+> PixInsight/PTeam, and this repository's `updates.xri` carries only a
+> placeholder signature. In practice, current PixInsight builds install this
+> script package from the repository anyway — but if your build refuses the
+> unsigned manifest, fall back to **Option A**, which needs no signing.
 
 ---
 
@@ -303,12 +305,12 @@ src/scripts/BortleEstimator/
 src/scripts/GaiaStarMask/
   GaiaStarMask.js          renders a star mask from the local Gaia DR3 catalogue (#engine v8)
 repository/
-  updates.xri              update-repository manifest (template — must be signed)
-  BortleEstimator-1.0.0.zip    built package (regenerate with the tool below)
+  updates.xri              update-repository manifest
+  PI-Scripts-1.1.0.zip     built package — the whole collection (regenerate with the tool below)
 docs/images/
   *.jpg                     screenshots used in this README
 tools/
-  build-package.sh         zips src/ into the package; prints sha1 + size for updates.xri (BortleEstimator only for now)
+  build-package.sh         zips src/scripts (all scripts) into the package; prints sha1 + size for updates.xri
   selftest.js              Node verification of the math (no PixInsight needed)
 ```
 
@@ -331,7 +333,7 @@ node tools/selftest.js
 Rebuild the update package and print the sha1/size to paste into `updates.xri`:
 
 ```bash
-tools/build-package.sh 1.0.0
+tools/build-package.sh 1.1.0
 ```
 
 See [`CLAUDE.md`](CLAUDE.md) for PJSR/V8 authoring notes (engine directives,
