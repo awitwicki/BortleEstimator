@@ -41,7 +41,7 @@ Each script is a single self-contained file — no companion files required.
 1. In PixInsight: **Resources → Updates → Manage Repositories → Add**.
 2. Repository URL:
    ```
-   https://raw.githubusercontent.com/awitwicki/BortleEstimator/main/repository/
+   https://raw.githubusercontent.com/awitwicki/PI-Scripts/main/repository/
    ```
    (PixInsight fetches `…/repository/updates.xri`.)
 3. **Resources → Updates → Check for Updates**, then install and restart.

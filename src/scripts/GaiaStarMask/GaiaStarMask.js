@@ -23,7 +23,7 @@
 //   • A WCS plate solution (Script > ImageSolver) AND the local Gaia DR3
 //     database installed (the same one SPCC uses).
 //
-// Repo : https://github.com/awitwicki/BortleEstimator   (MIT)
+// Repo : https://github.com/awitwicki/PI-Scripts   (MIT)
 // ============================================================
 
 #feature-id    GaiaStarMask : AW's scripts > GaiaStarMask

@@ -34,7 +34,7 @@
 //     real sky.
 //
 // Ported & re-purposed from FindDimmestStar.js v2.1. Single self-contained file.
-// Repo : https://github.com/awitwicki/BortleEstimator   (MIT)
+// Repo : https://github.com/awitwicki/PI-Scripts   (MIT)
 // ============================================================
 
 #feature-id    BortleEstimator : AW's scripts > BortleEstimator

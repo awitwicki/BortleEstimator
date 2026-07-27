@@ -8,7 +8,7 @@
 
    HOW USERS ADD THE REPOSITORY (in PixInsight):
      Resources > Updates > Manage Repositories > Add
-     URL: https://raw.githubusercontent.com/awitwicki/BortleEstimator/main/repository/
+     URL: https://raw.githubusercontent.com/awitwicki/PI-Scripts/main/repository/
      (PixInsight then fetches  <URL>/updates.xri  — i.e. this file.)
 
    BEFORE THIS WORKS YOU MUST:
