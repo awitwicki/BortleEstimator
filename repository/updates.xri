@@ -32,17 +32,20 @@
    </description>
 
    <platform os="all" arch="noarch" version="1.9.4:2.0.0">
-      <package fileName="PI-Scripts-1.1.0.zip"
-               sha1="5f20331e691070d409e5f842c68d118256b143f3"
+      <package fileName="PI-Scripts-1.2.0.zip"
+               sha1="ce65525ddb586ff26e6791b80df7052eb045750e"
                type="script"
-               releaseDate="20260727"
+               releaseDate="20260806"
                installPrefix=""
                removeBeforeInstall="false">
-         <title>AW's PixInsight Scripts 1.1.0</title>
+         <title>AW's PixInsight Scripts 1.2.0</title>
          <description>
             <p>Installs the whole collection under Script &gt; AW's scripts.
             BortleEstimator reports sky magnitude (mag/arcsec^2), Bortle
-            class, estimated NELM and an image limiting-magnitude cross-check.
+            class, estimated NELM and an image limiting-magnitude cross-check;
+            v1.3 adds a Gaia G-to-Johnson-V photometric transform, FWHM-driven
+            adaptive photometry apertures with an aperture correction, an
+            interactive pan/zoom sky-region picker, and a GUI results summary.
             GaiaStarMask renders a star mask from the local Gaia DR3
             catalogue, so star-removal tools remove real stars but leave
             galaxies untouched.</p>

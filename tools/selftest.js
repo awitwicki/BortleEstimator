@@ -51,9 +51,12 @@ const sky = extractBlock(
    path.join( "src", "scripts", "BortleEstimator", "BortleEstimator.js" ),
    "BEGIN portable sky-quality math", "END portable sky-quality math",
    [ "safeLog10", "median", "mad", "percentile", "robustZeroPoint",
-     "BORTLE_TABLE", "sqmToBortle", "sqmToNELM", "perPixelMag",
+     "gaiaGToV", "BORTLE_TABLE", "sqmToBortle", "sqmToNELM", "perPixelMag",
      "surfaceBrightness", "buildWCS", "pixelScaleFromWCSObj",
-     "pixelToRaDec", "raDecToPixel", "angularSepDeg" ] );
+     "pixelToRaDec", "raDecToPixel", "angularSepDeg",
+     "deriveApertureRadii", "gaussianFWHM", "gaussianEnclosedFraction",
+     "moffatFWHM", "moffatEnclosedFraction", "apertureCorrectionMag",
+     "secondMomentFWHM" ] );
 
 console.log( "== safeLog10 / median / mad / percentile ==" );
 check( "safeLog10(1000)",       sky.safeLog10( 1000 ),       3 );
@@ -68,6 +71,53 @@ const rz = sky.robustZeroPoint(
    [20.0, 20.1, 19.9, 20.2, 19.8, 20.05, 19.95, 20.15, 19.85, 30.0], 3, 3 );
 check( "robustZeroPoint zp", rz.zp, 20, 0.2 );
 check( "robustZeroPoint dropped outlier (n<=9)", rz.n <= 9, true );
+
+console.log( "== gaiaGToV (Gaia DR3 G -> Johnson V transform) ==" );
+// BP-RP = 0  =>  G-V = -0.02704  =>  V = G + 0.02704
+check( "gaiaGToV bp-rp=0", sky.gaiaGToV( 15, 10, 10 ), 15 + 0.02704, 1e-9 );
+// BP-RP = 1  =>  G-V = -0.02704+0.01424-0.2156+0.01426 = -0.2143
+check( "gaiaGToV bp-rp=1", sky.gaiaGToV( 12, 11, 10 ),
+       12 - ( -0.02704 + 0.01424 - 0.2156 + 0.01426 ), 1e-9 );
+check( "gaiaGToV missing BP -> NaN", Number.isNaN( sky.gaiaGToV( 12, Number.NaN, 10 ) ), true );
+check( "gaiaGToV missing RP -> NaN", Number.isNaN( sky.gaiaGToV( 12, 11, undefined ) ), true );
+
+console.log( "== FWHM / PSF aperture math ==" );
+check( "gaussianFWHM(sigma=2)", sky.gaussianFWHM( 2 ), 2 * Math.sqrt( 2 * Math.LN2 ) * 2, 1e-9 );
+check( "gaussianEnclosedFraction(r=sigma)", sky.gaussianEnclosedFraction( 2, 2 ),
+       1 - Math.exp( -0.5 ), 1e-9 );
+check( "gaussianEnclosedFraction(r=0)", sky.gaussianEnclosedFraction( 0, 2 ), 0, 1e-9 );
+check( "moffatFWHM(alpha=1,beta=4)", sky.moffatFWHM( 1, 4 ),
+       2 * Math.sqrt( Math.pow( 2, 0.25 ) - 1 ), 1e-9 );
+check( "moffatEnclosedFraction(r=0)", sky.moffatEnclosedFraction( 0, 1, 4 ), 0, 1e-9 );
+check( "moffatEnclosedFraction(r=alpha,beta=4)", sky.moffatEnclosedFraction( 1, 1, 4 ), 0.875, 1e-9 );
+check( "apertureCorrectionMag(1)", sky.apertureCorrectionMag( 1 ), 0, 1e-9 );
+check( "apertureCorrectionMag(0.5)", sky.apertureCorrectionMag( 0.5 ), -2.5 * Math.log10( 0.5 ), 1e-9 );
+check( "apertureCorrectionMag(0) -> 0 (guard)", sky.apertureCorrectionMag( 0 ), 0 );
+check( "apertureCorrectionMag(1.5) -> 0 (guard)", sky.apertureCorrectionMag( 1.5 ), 0 );
+
+console.log( "== deriveApertureRadii ==" );
+let dr1 = sky.deriveApertureRadii( 3, 4, 20 );
+check( "deriveApertureRadii(3) apR", dr1.apR, 8 );
+check( "deriveApertureRadii(3) skyR1", dr1.skyR1, 11 );
+check( "deriveApertureRadii(3) skyR2", dr1.skyR2, 16 );
+let dr2 = sky.deriveApertureRadii( 1, 4, 20 );
+check( "deriveApertureRadii(1) clamps to min", dr2.apR, 4 );
+let dr3 = sky.deriveApertureRadii( 20, 4, 20 );
+check( "deriveApertureRadii(20) clamps to max", dr3.apR, 20 );
+
+console.log( "== secondMomentFWHM (synthetic Gaussian patch) ==" );
+(function() {
+   let sigma = 2.0, w = 21, h = 21, cx = 10, cy = 10;
+   let patch = new Array( w * h );
+   for ( let y = 0; y < h; ++y )
+      for ( let x = 0; x < w; ++x ) {
+         let dx = x - cx, dy = y - cy;
+         patch[y * w + x] = Math.exp( -( dx * dx + dy * dy ) / ( 2 * sigma * sigma ) );
+      }
+   let fwhm = sky.secondMomentFWHM( patch, w, h );
+   check( "secondMomentFWHM ~ 2.3548*sigma", fwhm, sky.gaussianFWHM( sigma ), 0.05 );
+})();
+check( "secondMomentFWHM all-zero patch -> null", sky.secondMomentFWHM( new Array( 9 ).fill( 0 ), 3, 3 ), null );
 
 console.log( "== sqmToBortle (table boundaries) ==" );
 check( "sqmToBortle(22.0).cls", sky.sqmToBortle( 22.0 ).cls, 1 );

@@ -306,7 +306,7 @@ src/scripts/GaiaStarMask/
   GaiaStarMask.js          renders a star mask from the local Gaia DR3 catalogue (#engine v8)
 repository/
   updates.xri              update-repository manifest
-  PI-Scripts-1.1.0.zip     built package — the whole collection (regenerate with the tool below)
+  PI-Scripts-1.2.0.zip     built package — the whole collection (regenerate with the tool below)
 docs/images/
   *.jpg                     screenshots used in this README
 tools/
@@ -333,7 +333,7 @@ node tools/selftest.js
 Rebuild the update package and print the sha1/size to paste into `updates.xri`:
 
 ```bash
-tools/build-package.sh 1.1.0
+tools/build-package.sh 1.2.0
 ```
 
 See [`CLAUDE.md`](CLAUDE.md) for PJSR/V8 authoring notes (engine directives,

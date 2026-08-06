@@ -187,6 +187,33 @@ When a script mysteriously does nothing, or throws something opaque:
 - Guard optional native-object properties with a `trySet(obj, name, value)`
   helper (`try { obj[name] = value } catch(e){}`) — property availability
   can vary across PixInsight builds.
+- **`View.viewById(id)` returns plain `null` for a missing view — NOT a
+  "null view" object with `.isNull`.** This is the opposite convention from
+  `ImageWindow.windowById(id)`, which DOES return a null-object (check via
+  `win.isNull`). Mixing them up — e.g. writing
+  `!View.viewById(id).isNull` to test "does this view exist yet" — throws
+  `Cannot read properties of null (reading 'isNull')` on the very first call
+  for an id that doesn't exist yet, which is exactly the case a
+  unique-id-generator loop hits immediately. The bundled
+  `FWHMEccentricity.js`'s `uniqueViewIdNoLeadingZero()` gets this right by
+  testing `View.viewById(id)` directly for truthiness:
+  ```js
+  function uniqueViewId( baseId ) {
+     let id = baseId;
+     for ( let i = 1; View.viewById( id ); ++i )   // truthy/falsy, no .isNull
+        id = baseId + i;
+     return id;
+  }
+  ```
+  This bit BortleEstimator's region-selection dialog in real testing: the
+  script ran fine end-to-end and printed valid results because the caller
+  (`getMeasurementRegion`) wraps dialog construction in a `try/catch` that
+  falls back to the central-crop default — so the dialog simply never
+  appeared, with only a WARNING line in the Console giving it away. A
+  silently-swallowed exception behind a graceful fallback is easy to miss;
+  when a GUI feature "does nothing" but the script otherwise completes
+  normally, grep the Console output for that WARNING/catch line before
+  assuming the feature itself is unimplemented or misconfigured.
 
 ## Testing workflow
 
@@ -206,3 +233,43 @@ When a script mysteriously does nothing, or throws something opaque:
 - **Everything else — GUI construction, process calls, catalogue queries,
   image I/O — has no substitute for running inside real PixInsight.** Don't
   claim a GUI script "works" from Node-side checks alone.
+
+## Release workflow
+
+Changes to a script go through three stages, in order — don't skip ahead:
+
+1. **Develop + test as a Feature Script.** Run `node tools/selftest.js` and
+   the syntax-check trick after every change, then have the user actually
+   run the script inside PixInsight (Script Editor or an installed Feature
+   Script pointing at this checkout) until they confirm it works. Node-side
+   checks alone are never sufficient for anything touching the GUI/process
+   API — see "When something 'just doesn't work'" and "Testing workflow"
+   above.
+2. **Once — and only once — the user confirms it works, pack the
+   collection into the installable update package:**
+   ```bash
+   tools/build-package.sh <version>       # e.g. next minor: 1.2.0
+   ```
+   This zips all of `src/scripts/` into `repository/PI-Scripts-<version>.zip`
+   and prints a sha1 + byte size. Then:
+   - Update `repository/updates.xri`: bump the `<package>` element's
+     `fileName`, `sha1`, and `releaseDate` (UTC `YYYYMMDD`) to match, and
+     bump `<title>` too. Worth a one-line addition to the package
+     `<description>` summarizing what changed, since that's the only
+     changelog a user adding this repository as a PixInsight update source
+     ever sees.
+   - Delete the now-superseded `repository/PI-Scripts-<old-version>.zip` —
+     `updates.xri` only ever points at one package, so the old zip is dead
+     weight, not history worth keeping (git history already has it).
+   - Update the two version-string mentions in `README.md` (package
+     filename in the repository-layout tree, and the `tools/build-package.sh`
+     example invocation) so they don't go stale.
+   - This step is package-version, not per-script-version — do NOT confuse
+     it with an individual script's own internal `vX.Y` header/banner (e.g.
+     `BortleEstimator.js`'s "PixInsight Script  v1.3" comment and console
+     banner), which is bumped separately, in the script file itself, when
+     that script's own functionality changes.
+3. **Commit.** Only after the package is rebuilt and `updates.xri`/README
+   are in sync with it — a commit that changes a script but leaves the
+   packaged zip and manifest stale silently breaks the "add this repository
+   as a PixInsight update source" install path for every existing user.
