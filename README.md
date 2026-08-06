@@ -5,7 +5,7 @@ scripts. They all install under one PixInsight menu category, **`AW's
 scripts`**:
 
 - **[BortleEstimator](#bortleestimator)** — estimates sky quality (SQM /
-  Bortle class) from a calibrated light frame.
+  Bortle class) from a single debayered light frame.
 - **[GaiaStarMask](#gaiastarmask)** — renders a star mask from the local Gaia
   DR3 catalogue, so a star-removal tool like StarNet removes real stars but
   leaves galaxies untouched.
@@ -61,7 +61,7 @@ Check-for-Updates flow.
 
 ## BortleEstimator
 
-A script that estimates **sky quality** from a single calibrated light frame
+A script that estimates **sky quality** from a single debayered light frame
 and prints to the Console:
 
 - **Sky magnitude** — sky-background surface brightness in `mag/arcsec²` (the
@@ -152,21 +152,46 @@ class**. (Set `USE_MANUAL_ZP = true` to force a rough uncalibrated estimate from
 | Plate solution (WCS) | pixel scale **and** Gaia field query | `Script > Image Analysis > ImageSolver` |
 | Local Gaia DR3 database | absolute zero-point | install via the **Gaia** process (same DB as SPCC) |
 | Linear frame, no DBE/ABE | real sky-background pedestal | don't background-extract before measuring |
+| Single, debayered sub-frame | valid photometric pedestal | not a stack/integration, not a raw undebayered CFA mosaic — see the region-selection dialog's "Usage recommendations" panel for the full pre-shoot checklist |
 
 A **linear** frame with a **real background pedestal** is essential — running
 DBE/ABE/GraXpert or pedestal-altering normalization makes `mag/arcsec²`
 meaningless. Heavily nebula-filled frames bias the background bright (use the
-central-crop / clipping options below, or a frame with real sky).
+central-crop / clipping options below, or a frame with real sky). Use a
+**single** sub-frame rather than a stack — stacking normalization/rejection
+also disturbs the pedestal — and a **debayered** colour or mono frame, never
+a raw undebayered CFA mosaic.
 
 #### Quick start
 
-1. Open a **linear, calibrated** light or integration (no DBE/ABE).
+1. Open a single, linear, **debayered** light frame — not a stack/integration
+   (no DBE/ABE/GraXpert, no stretch).
 2. **Plate-solve** it: `Script → Image Analysis → ImageSolver`.
 3. Make sure the **Gaia DR3** database is installed (`Process → Gaia`, or the
    one you already use for SPCC).
-4. Run BortleEstimator (`Script → AW's scripts → BortleEstimator`). It
-   auto-calibrates against Gaia and prints the SQM + Bortle. If it prints
+4. Run BortleEstimator (`Script → AW's scripts → BortleEstimator`). A dialog
+   lets you pan/zoom a preview and pick the sky region used for the
+   background measurement (or skip it for the central-80%-crop default);
+   the script then auto-calibrates against Gaia and shows the SQM + Bortle
+   result in both the Console and a results dialog. If it reports
    `CALIBRATION REQUIRED`, the reason tells you which of the above is missing.
+
+### In action
+
+Region-selection dialog: pan/zoom the downsampled preview, position the
+yellow square over a clean patch of sky, and the "Usage recommendations"
+checklist stays visible above it. Only the sky-background measurement is
+restricted to this region — star detection and Gaia calibration still use
+the whole frame:
+
+![BortleEstimator region-selection dialog — a starfield preview with usage recommendations above and a square region-selection overlay](docs/images/bortleestimator-region-dialog.png)
+
+Results dialog: a modal summary of the run — Bortle class, SQM, NELM, the
+Gaia zero-point, measured FWHM and the aperture correction derived from it —
+that stays open until you close it, so the numbers don't scroll away in the
+Console:
+
+![BortleEstimator results dialog — Bortle 6, 19.09 mag/arcsec² sky background, and the full zero-point/FWHM breakdown](docs/images/bortleestimator-results-dialog.png)
 
 ### Configuration
 
@@ -177,15 +202,17 @@ All tunables are documented `const`s at the top of
 | --- | --- |
 | `PHOTOMETRY_CHANNEL` | `-1` = auto (green for colour/OSC, 0 for mono), or pick a channel |
 | `STAR_SENSITIVITY`, `STAR_PEAK_RESPONSE`, `STAR_UPPER_LIMIT` | StarDetector tuning |
-| `AP_R`, `SKY_R1`, `SKY_R2` | aperture-photometry radii (px) |
-| `CENTRAL_CROP_FRACTION` | fraction of frame used for the background (avoid vignetting) |
+| `AP_R`, `SKY_R1`, `SKY_R2` | aperture-photometry radii (px) — defaults only; overridden by the FWHM measurement step (`AP_R_MIN`/`AP_R_MAX` clamp it) |
+| `FWHM_SAMPLE_STARS`, `FWHM_MOFFAT_BETA` | how many stars are PSF-fitted for FWHM, and the Moffat shape parameter used |
+| `CENTRAL_CROP_FRACTION` | fraction of frame used for the background when the region dialog is skipped/cancelled |
 | `SKY_CLIP_K`, `SKY_CLIP_ITERS` | background star/hot-pixel rejection |
 | `GAIA_MAG_MIN`, `GAIA_MAG_MAX` | catalogue magnitude window for anchors (bright cut avoids saturation) |
+| `GAIA_BP_RP_MIN`, `GAIA_BP_RP_MAX` | BP−RP colour-range guard for the Gaia G→V anchors |
 | `MATCH_TOL_PX` | catalogue↔detected match tolerance (px) |
 | `SATURATION_LEVEL` | reject anchors with a pixel above this (normalized) |
 | `MIN_ANCHORS` | minimum matched Gaia anchors required to claim a result |
 | `LIMIT_MAG_PERCENTILE` | robust faint percentile for the limiting-mag cross-check |
-| `G_TO_V_OFFSET` | optional Gaia-G → visual band offset (mag) |
+| `REGION_DEFAULT_SIZE`, `REGION_SIZE_PRESETS` | default/preset square sizes (px) offered by the region-selection dialog |
 | `USE_MANUAL_ZP`, `MANUAL_ZP` | force an uncalibrated approximate estimate |
 | `FOCALLEN_MM`, `PIXSIZE_UM`, `BINNING` | pixel-scale display overrides when no WCS |
 
